@@ -7,12 +7,14 @@ import requests
 HELP_TEXT = """\
 $office - shows who is in the CClub office.
 Names are opt-in: only members who register a device are shown by name.
-Other people are only counted. The count is a guess from the devices on the
-office network, so it can be off by one or two.
+Other people are only counted. The count is an estimate from the devices on
+the office network. People whose devices are not on that network are not
+seen, so the count learns from you: if it is wrong, send the real number.
 
 Commands:
   $office              show who is in the office and for how long
   $office gear         show which club machines are online
+  $office count <n>    tell the bot that <n> people are in the office now
   $office help         show this message
   $office -r <mac>     register a MAC address to your Matrix username
   $office -d <mac>     deregister a MAC address from your Matrix username
@@ -71,6 +73,11 @@ class OfficeCommand(Command):
             if r.status_code != 200:
                 return "No MAC addresses registered for: " + nick
             return "MAC addresses registered for {}: {}".format(nick, ", ".join(r.json()))
+        if len(args) == 2 and args[0] == "count":
+            r = self.query("count", {"nick": nick, "count": args[1]})
+            if r.status_code == 400:
+                return "Usage: $office count <number of people in the office now>"
+            return r.text
         if args == ["gear"]:
             r = self.query("gear")
             return r.text if r.status_code == 200 else DOWN
