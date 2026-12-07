@@ -14,6 +14,7 @@ services:
 
   redis:
     image: "redis:alpine"
+    restart: always
     volumes:
       - /home/sysadmin/ccawmunity/data:/data
     networks:
@@ -22,11 +23,20 @@ services:
   office-presence:
     build: /home/sysadmin/office-presence
     restart: always
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
-      - /tmp/morgana-dhcp.leases:/app/dhcp4.leases:ro
+      # presence-receive writes the feeds here
+      - /var/lib/office-presence/feed:/feed:ro
       - office-data:/app/data
     networks:
       - default
+      - metrics
   stickerpicker:
     build: /home/sysadmin/stickerpicker
     restart: always
@@ -51,4 +61,6 @@ networks:
   ldap:
     external: true
   caddy:
+    external: true
+  metrics:
     external: true
