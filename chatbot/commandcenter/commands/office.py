@@ -5,39 +5,26 @@ import requests
 # Talks to the office-presence container (same Docker compose network as the bot).
 
 HELP_TEXT = """\
-$office - shows who is in the CClub office.
-Names are opt-in: only members who register a device are shown by name.
-Other people are only counted. The count is an estimate from the devices on
-the office network. People whose devices are not on that network are not
-seen, so the count learns from you: if it is wrong, send the real number.
+$office            who is in the club office
+$office gear       club machines online and offline
+$office count <n>  tell me the real head count
+$office -r <mac>   show you by name when this device is here
+$office -d <mac>   remove a device
+$office -l         list your devices
 
-Commands:
-  $office              show who is in the office and for how long
-  $office gear         show which club machines are online
-  $office count <n>    tell the bot that <n> people are in the office now
-  $office help         show this message
-  $office -r <mac>     register a MAC address to your Matrix username
-  $office -d <mac>     deregister a MAC address from your Matrix username
-  $office -l           list MAC addresses registered to your username
+Only registered devices show names. Everyone else is counted.
+Find a MAC: Wi-Fi settings on a phone, ip link on Linux or macOS,
+ipconfig /all on Windows. On a phone, use the address shown for the
+club Wi-Fi."""
 
-Finding your MAC address:
-  Linux/macOS:  ip link   or   ifconfig
-  Windows:      ipconfig /all
-  Android/iOS:  Settings > Wi-Fi > tap your network > Advanced
-Phones often use a private address for each network. Register the address
-that your phone shows for the office Wi-Fi.
-
-MAC format: aa:bb:cc:dd:ee:ff  or  aa-bb-cc-dd-ee-ff
-"""
-
-DOWN = "The office presence service is not answering. Ask a sysadmin to check it."
+DOWN = "Office presence is down. Tell a sysadmin."
 
 
 class OfficeCommand(Command):
     def __init__(self):
         super().__init__()
         self.name = "$office"
-        self.help = "$office | Shows who is in the CClub office | Usage: $office, $office help for full usage"
+        self.help = "$office | Who is in the club office | $office help for more"
         self.author = "hellbacon, spacedog and krackentosh"
         self.last_updated = "December 2026"
         self.base_url = "http://office-presence:5001"
@@ -61,22 +48,21 @@ class OfficeCommand(Command):
 
         if len(args) == 2 and args[0] == "-r":
             if self.query("reg", {"nick": nick, "mac": args[1]}).text == "success":
-                return "Successfully registered!"
-            return ("Something went wrong! Check that the MAC is valid, not already "
-                    "registered, and not a club machine.")
+                return "Registered."
+            return "Can't register that MAC. Check it, or it may be taken."
         if len(args) == 2 and args[0] == "-d":
             if self.query("dereg", {"nick": nick, "mac": args[1]}).text == "success":
-                return "Successfully deregistered!"
-            return "Something went wrong! Make sure that MAC is registered to your username."
+                return "Removed."
+            return "That MAC is not registered to you."
         if args == ["-l"]:
             r = self.query("list", {"nick": nick})
             if r.status_code != 200:
-                return "No MAC addresses registered for: " + nick
-            return "MAC addresses registered for {}: {}".format(nick, ", ".join(r.json()))
+                return "You have no registered devices."
+            return "Your devices: " + ", ".join(r.json())
         if len(args) == 2 and args[0] == "count":
             r = self.query("count", {"nick": nick, "count": args[1]})
             if r.status_code == 400:
-                return "Usage: $office count <number of people in the office now>"
+                return "Usage: $office count <people here now>"
             return r.text
         if args == ["gear"]:
             r = self.query("gear")
