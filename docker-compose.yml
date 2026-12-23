@@ -34,6 +34,10 @@ services:
       # presence-receive writes the feeds here
       - /var/lib/office-presence/feed:/feed:ro
       - office-data:/app/data
+      # The head count that the club room reads
+      - /var/lib/office-presence/out:/out
+    environment:
+      PRESENCE_OUT_DIR: /out
     networks:
       - default
       - metrics
