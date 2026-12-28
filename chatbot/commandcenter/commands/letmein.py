@@ -4,6 +4,16 @@ import requests
 from os import environ
 from datetime import datetime
 
+# Only accounts of our own chat server use the door
+HOME_SERVER = "cclub.cs.wmich.edu"
+
+
+def is_ours(sender):
+    """True for @name:cclub.cs.wmich.edu. The name of the server has no other colon."""
+    name, colon, server = str(sender or "").partition(":")
+    return name.startswith("@") and len(name) > 1 and colon == ":" and server == HOME_SERVER
+
+
 class LetMeInCommand(Command):
     def __init__(self):
         super().__init__()
@@ -15,6 +25,9 @@ class LetMeInCommand(Command):
         self.yakko_api_key = environ.get("YAKKO_API_KEY", "")
 
     def run(self, event_pack: EventPackage):
+        if not is_ours(event_pack.sender):
+            return "Only accounts of the club server can use the door."
+
         if not self.yakko_url or not self.yakko_api_key:
             return "Error: YAKKO_URL or YAKKO_API_KEY environment variable is not set."
 
